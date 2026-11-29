@@ -12,8 +12,11 @@ the record of the folder ``memory``, and the folder ``server`` learns of a move 
 session sends after that save.
 
 The function does its work in a fixed order. First it keeps every incremental result whose registered name contains
-``IncrementalPhrase`` on the field named p, then that name, then State, under the instance identifier. Then, when the
-caller asks, it raises the turn count ``pConversationStateTurnCountState`` by one. Then it removes each question the
+``IncrementalPhrase`` on the field named p, then that name, then State, under the instance identifier. Then it keeps
+every result of a custom analyzer of the session, one whose name is in ``SystemState.CustomAnalyzerInstances``, on the
+field named p, then that name, then State, the same way (an experimental feature, as
+``illocutionary_lifecycles.core.system_state.system_state.SystemState.SetAnalyzerInstance`` explains), where a state's
+prompt can show it and nothing decides anything from it. Then, when the caller asks, it raises the turn count ``pConversationStateTurnCountState`` by one. Then it removes each question the
 question checker reported answered from ``pConversationStateRemainingQuestions``, by position, and adds a reported
 ``choice`` to ``pCategoricalAnswerState``. Last, when listed transition criteria report done, it moves the
 conversation to the ``TargetConversationState`` of the lowest-positioned of their entries through
@@ -69,6 +72,19 @@ def refresh(
             IncrementalField[str(entry.get("AnalyzerId") or IncrementalAnalyzerType)] = \
                 dict(IncrementalValue)
             setattr(PragmaticState, IncrementalFieldName, IncrementalField)
+
+    # A result from a custom analyzer of this session, one whose registered name is kept in
+    # ``SystemState.CustomAnalyzerInstances``, is kept in that analyzer's own field, ``p<AnalyzerType>State``, as an
+    # incremental result is, for a state's prompt to show. Nothing reads it to decide anything.
+    CustomAnalyzerInstances = getattr(SystemState, "CustomAnalyzerInstances", None) or {}
+    for entry in results.values():
+        if not isinstance(entry, dict) or not entry.get("success"):
+            continue
+        CustomAnalyzerResultName = str(entry.get("AnalyzerType", "") or "")
+        CustomAnalyzerResultValue = entry.get("value")
+        if CustomAnalyzerResultName not in CustomAnalyzerInstances or not isinstance(CustomAnalyzerResultValue, dict):
+            continue
+        setattr(PragmaticState, f"p{CustomAnalyzerResultName}State", dict(CustomAnalyzerResultValue))
 
     if TurnCounter:
         PragmaticState.pConversationStateTurnCountState += 1

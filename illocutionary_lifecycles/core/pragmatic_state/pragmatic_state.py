@@ -130,7 +130,10 @@ class PragmaticState:
     ``pNonconversationalSocketInstancesState`` holds the names, never the texts, of the server's sockets the current
     state shows, set at state entry, as ``SessionProvider.SetNonconversationalSocketReader`` explains. A field named p, then an
     analyzer's registered name, then State holds what that incremental analyzer last returned, by instance identifier,
-    set by the refresher.
+    set by the refresher. A field named p, then a custom analyzer's name, then State holds what that custom analyzer
+    last returned in the current state, set by the refresher and removed at every state entry, and the composer shows
+    it as its keys and values, as ``illocutionary_lifecycles.core.system_state.system_state.SystemState.SetAnalyzerInstance``
+    explains.
     """
 
     pConversationState: int = 0
@@ -189,6 +192,12 @@ class PragmaticState:
             matched = _static
 
         fill = _BlankFill({key: _readable(value) for key, value in PragmaticStates.items()})
+        # A custom analyzer's result is shown with its keys, which ``_readable`` would leave out.
+        for CustomAnalyzerFieldName, CustomAnalyzerResult in PragmaticStates.items():
+            if CustomAnalyzerFieldName.endswith("CustomAnalyzerState") and isinstance(CustomAnalyzerResult, Mapping):
+                fill[CustomAnalyzerFieldName] = "; ".join(
+                    f"{CustomAnalyzerResultKey} {CustomAnalyzerResultValue}"
+                    for CustomAnalyzerResultKey, CustomAnalyzerResultValue in CustomAnalyzerResult.items())
         _remaining = PragmaticStates.get("pConversationStateRemainingQuestions") or []
         _q_lines = []
         for _q in _remaining:

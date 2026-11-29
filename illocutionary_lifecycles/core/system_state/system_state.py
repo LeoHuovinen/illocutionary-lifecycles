@@ -833,6 +833,11 @@ class SystemState:
             ps.pIncrementalPhraseInstancesState = [dict(_Entry) for _Entry in _Instances]
         elif hasattr(ps, "pIncrementalPhraseInstancesState"):
             del ps.pIncrementalPhraseInstancesState
+        # The results of custom analyzers belong to the state whose analyzers gave them, so a state is entered without
+        # any, as ``SetAnalyzerInstance`` in this class explains.
+        for CustomAnalyzerResultName in self.CustomAnalyzerInstances:
+            if hasattr(ps, f"p{CustomAnalyzerResultName}State"):
+                delattr(ps, f"p{CustomAnalyzerResultName}State")
         _SocketNames = StateEntry.get("nonconversational_socket_instances") if isinstance(StateEntry, dict) else None
         if _SocketNames is not None and not (isinstance(_SocketNames, list) and all(isinstance(n, str) and n.strip() for n in _SocketNames)):
             raise ValueError("a state's 'nonconversational_socket_instances' must be a list of socket names")
@@ -961,7 +966,13 @@ class SystemState:
         after this call, through ``ApplyStateChange`` or ``ReplaceBranch``, because a flow given at session start may
         name only registered analyzers. The call is refused with the reason ``_CustomAnalyzerRefusal`` gives. An accepted
         call is recorded as a ``CustomAnalyzerInstantiationEvent`` before it takes effect, so a reopened session has the
-        same custom analyzers, and a second call under the same name replaces the first. Called by
+        same custom analyzers, and a second call under the same name replaces the first. Each result of the analyzer is
+        recorded under its name, and is also kept by the refresher in the pragmatic field named p, then
+        ``CustomAnalyzerName``, then State, as an incremental analyzer's result is, where a state's prompt can show it
+        through that field's blank, for example ``{pMoodCustomAnalyzerState}``. The field holds only the last result
+        given in the current state, and is removed when the conversation enters another state, because a result belongs
+        to the state whose analyzers gave it. No analyzer and no transition criterion reads the field, so a result never
+        moves the conversation. Called by
         ``illocutionary_lifecycles.core.session_provider.SessionProvider.SetAnalyzerInstance``."""
         CustomAnalyzerRefusalReason = self._CustomAnalyzerRefusal(
             CustomAnalyzerName, CustomAnalyzerPrompt, CustomAnalyzerOutputSchema,
