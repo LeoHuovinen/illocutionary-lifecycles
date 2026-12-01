@@ -250,6 +250,7 @@ def InstantiateCustomAnalyzer(InstantiatedCustomAnalyzerDeclaration: CustomAnaly
             CustomAnalyzerReplyValue = {}
         return AnalysisResult(value=CustomAnalyzerReplyValue, AnalyzerType=InstantiatedCustomAnalyzerDeclaration.CustomAnalyzerName,
                               prompt=CustomAnalyzerSentPrompt)
+    CustomAnalyzerInstanceCall.CustomAnalyzerDeclaration = InstantiatedCustomAnalyzerDeclaration
     return CustomAnalyzerInstanceCall
 
 

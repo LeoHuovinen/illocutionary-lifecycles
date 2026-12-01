@@ -347,7 +347,7 @@ class SystemState:
             return False, "an entry is a dict, and its 'questions' a list"
         if self._SocketListRefusal(entry):
             return False, self._SocketListRefusal(entry)
-        refusal = self._TurnCountRefusal(entry)
+        refusal = self._TurnCountRefusal(entry) or self._CustomAnalyzerCategoryRefusal(entry)
         if refusal:
             return False, refusal
         names = []
@@ -389,6 +389,44 @@ class SystemState:
 
     # The values of ``session_first_reply_flag`` that make an entered state wait for the user's next turn.
     _WaitingFirstReplyFlags = frozenset({"skip_TransitionCriteria", "ignore_EntryUtterance"})
+
+    def _CustomAnalyzerCategoryRefusal(self, entry: Any) -> str:
+        """Return why ``entry``'s uses of ``CustomAnalyzerCategoryConversationStateTransitionCriteria`` may not go into
+        the flow, or an empty string when they may or when the entry uses none. The state must list exactly one custom
+        analyzer of this session in its ``Analyzers``, that analyzer's output schema must have exactly one key holding a
+        list of fixed choices, and every such entry's ``Prompt`` must be one of those choices, so the criterion can only
+        ever compare one declared choice with what that one analyzer returned. Checking here, before anything changes,
+        keeps a malformed state from ever being entered. At session start no custom analyzer exists, so a flow given
+        then cannot use the criterion, while a reopened session has its custom analyzers again from ``RecoverInit``
+        before its flow is checked. Called by ``ApplyStateChange``, ``ReplaceBranch`` and
+        ``load_conversation_states_from_init`` in this class."""
+        if not isinstance(entry, dict):
+            return ""
+        CustomAnalyzerCategoryChoices = [str((Criterion or {}).get("Prompt") or "")
+                                         for Criterion in (entry.get("ConversationStateTransitionCriteria") or [])
+                                         if isinstance(Criterion, dict) and Criterion.get("Analyzer")
+                                         == "CustomAnalyzerCategoryConversationStateTransitionCriteria"]
+        if not CustomAnalyzerCategoryChoices:
+            return ""
+        CustomAnalyzerCategoryNames = [CustomAnalyzerCategoryName for CustomAnalyzerCategoryName
+                                       in (entry.get("Analyzers") or []) if CustomAnalyzerCategoryName in self.CustomAnalyzerInstances]
+        if len(CustomAnalyzerCategoryNames) != 1:
+            return ("CustomAnalyzerCategoryConversationStateTransitionCriteria needs exactly one custom analyzer of this "
+                    "session in the state's 'Analyzers'")
+        CustomAnalyzerCategoryDeclaration = getattr(
+            self.CustomAnalyzerInstances[CustomAnalyzerCategoryNames[0]], "CustomAnalyzerDeclaration", None)
+        CustomAnalyzerCategoryKinds = list((getattr(CustomAnalyzerCategoryDeclaration, "CustomAnalyzerOutputSchema", None)
+                                            or {}).values())
+        if len(CustomAnalyzerCategoryKinds) != 1 or not isinstance(CustomAnalyzerCategoryKinds[0], list):
+            return (f"the custom analyzer {CustomAnalyzerCategoryNames[0]!r} needs an output schema of exactly one key "
+                    "holding a list of fixed choices")
+        CustomAnalyzerCategoryUnknown = [CustomAnalyzerCategoryChoice for CustomAnalyzerCategoryChoice
+                                         in CustomAnalyzerCategoryChoices
+                                         if CustomAnalyzerCategoryChoice not in CustomAnalyzerCategoryKinds[0]]
+        if CustomAnalyzerCategoryUnknown:
+            return (f"the choices {CustomAnalyzerCategoryUnknown} are not among the fixed choices "
+                    f"{CustomAnalyzerCategoryKinds[0]} of {CustomAnalyzerCategoryNames[0]!r}")
+        return ""
 
     def _TurnCountRefusal(self, entry: Any) -> str:
         """Return why ``entry`` may not have a turn count criterion below 2, or an empty string when it may.
@@ -498,7 +536,7 @@ class SystemState:
                 return False, f"the entry of {k!r} is a dict, and its 'questions' a list"
             if self._SocketListRefusal(entry):
                 return False, f"the entry of {k!r}: " + self._SocketListRefusal(entry)
-            refusal = self._TurnCountRefusal(entry)
+            refusal = self._TurnCountRefusal(entry) or self._CustomAnalyzerCategoryRefusal(entry)
             if refusal:
                 return False, f"the entry of {k!r}: " + refusal
             for criterion in entry.get("ConversationStateTransitionCriteria") or []:
@@ -593,7 +631,7 @@ class SystemState:
                     f"{type(StateEntry['questions']).__name__}. Each item is one question the question checker "
                     "(QuestionCompleteCriteria) tries to get answered in this state, for example "
                     "['What do you want?', {'question': 'Fries?', 'options': ['yes', 'no']}]; a single question is a list of one.")
-            refusal = self._TurnCountRefusal(StateEntry)
+            refusal = self._TurnCountRefusal(StateEntry) or self._CustomAnalyzerCategoryRefusal(StateEntry)
             if refusal:
                 raise ValueError(f"state {key!r}: " + refusal)
         if str(self.conversation_state) not in states:
@@ -971,8 +1009,8 @@ class SystemState:
         ``CustomAnalyzerName``, then State, as an incremental analyzer's result is, where a state's prompt can show it
         through that field's blank, for example ``{pMoodCustomAnalyzerState}``. The field holds only the last result
         given in the current state, and is removed when the conversation enters another state, because a result belongs
-        to the state whose analyzers gave it. No analyzer and no transition criterion reads the field, so a result never
-        moves the conversation. Called by
+        to the state whose analyzers gave it. Only ``CustomAnalyzerCategoryConversationStateTransitionCriteria`` reads
+        the field, so a result moves the conversation only through that criterion. Called by
         ``illocutionary_lifecycles.core.session_provider.SessionProvider.SetAnalyzerInstance``."""
         CustomAnalyzerRefusalReason = self._CustomAnalyzerRefusal(
             CustomAnalyzerName, CustomAnalyzerPrompt, CustomAnalyzerOutputSchema,
