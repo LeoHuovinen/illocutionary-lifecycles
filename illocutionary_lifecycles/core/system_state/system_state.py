@@ -102,6 +102,9 @@ class SystemState:
     # The server's function that returns its sockets' texts by name, called each time a reply is composed. A function
     # and never a text, because IL stores no socket text, as ``SessionProvider.SetNonconversationalSocketReader`` says.
     NonconversationalSocketReader: Any = None
+    # The function that returns the remembered answers a prompt shows, called each time a prompt is composed, as
+    # ``SessionProvider.SetUserMemorySocketReader`` says. ``None`` shows every saved answer.
+    UserMemorySocketReader: Any = None
     # The custom analyzers instantiated for this session, by name, as ``SetAnalyzerInstance`` in this class explains,
     # each run only in a state (eg. during runtime, upcoming ConversationStates in the active flow in SystemState) that
     # lists it in its ``Analyzers``. Empty in a session that instantiates none, which then runs exactly as before.

@@ -553,6 +553,27 @@ class SessionProvider:
         self.SystemState.NonconversationalSocketReader = Reader
         return True
 
+    def SetUserMemorySocketReader(self, UserMemorySocketReader: Any) -> bool:
+        """Set the function that returns the remembered answers a prompt shows, and return whether it was applied, which
+        is false before ``start``. ``None`` removes it, and every saved answer is shown again.
+
+        NOTE: You will only need this in a long conversation, where showing every remembered answer makes the prompt too
+        long. Without it, the composer is given every saved answer.
+
+        The function is called with the list of every saved answer, each a dict with the sentence under ``answer``, each
+        time a prompt is composed, which can be more than once in a turn. It returns the list to show in the same form,
+        such as fewer answers, the same ones in another order or one summary, and returning the list it was given shows
+        every answer. An empty list shows the text for no memories. It is a plain function, not async, and it must answer
+        quickly, because the reply waits for it, and an error it raises reaches the reply. It must not change the dicts it
+        is given.
+
+        Only the prompt is affected. Every answer is still saved in the record, and the analyzers still read every saved
+        answer through ``UserMemoryFace``. IL itself never ranks, summarises or forgets an answer."""
+        if self.SystemState is None:
+            return False
+        self.SystemState.UserMemorySocketReader = UserMemorySocketReader
+        return True
+
     def ApplyStateChange(self, key: str, entry: dict, prompt: str, source: str = "") -> tuple[bool, str]:
         """Write the conversation state ``key`` of the running flow with ``entry`` and ``prompt``, and return whether
         it was applied together with the reason when it was not, or false with "the session has not started" before

@@ -133,7 +133,7 @@ async def ComposeCurrentPrompt(self: Any) -> str:
     )
     from illocutionary_lifecycles.core.system_state.static_prompt_library import StaticPromptLibrary
     from illocutionary_lifecycles.core.system_state.user_memory_state import UserMemoryState
-    UserMemoryFace = UserMemoryState(Memory)
+    UserMemoryFace = (getattr(self, "UserMemorySocketReader", None) or (lambda SavedUserMemories: SavedUserMemories))(UserMemoryState(Memory))
     if getattr(self, "global_history_window", False):
         WindowFace = functools.partial(ConversationHistoryWindow, Memory,
                                        int(getattr(self, "global_history_turns", 10) or 10))
