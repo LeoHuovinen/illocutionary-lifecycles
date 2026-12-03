@@ -10,7 +10,7 @@ happened, reads the record through this module, in the folder ``server``, rather
 into the folder ``memory`` or ``core``. Each function takes the session's
 ``illocutionary_lifecycles.core.session_provider.SessionProvider`` and reads ``SystemState.Record``, holds no state
 and writes nothing, and ``analyzers`` are never called. The card text is worded by
-``illocutionary_lifecycles.server.adapter_callback_handlers.EventCardReader``. ``EVENT_STREAM_CATEGORIES`` lists the ten recorded categories by class name, so a new recorded event class
+``illocutionary_lifecycles.server.adapter_callback_handlers.EventCardReader``. ``EVENT_STREAM_CATEGORIES`` lists the twelve recorded categories by class name, so a new recorded event class
 needs its category added here.
 """
 from __future__ import annotations
@@ -22,6 +22,7 @@ EVENT_STREAM_CATEGORIES = (
     "ConversationInit", "PragmaticStates", "AnalyzerEvent", "MemoryEvent",
     "UtteranceEvent", "InterruptedUtteranceEvent", "ConversationStateEvent",
     "TransitionCriteriaEvent", "ComposedPromptEvent", "ManualPromptChangeEvent",
+    "FlowChangeEvent", "CustomAnalyzerInstantiationEvent",
 )
 
 

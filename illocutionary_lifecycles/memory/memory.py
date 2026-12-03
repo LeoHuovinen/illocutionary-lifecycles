@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import copy
 import logging
+from datetime import datetime, timezone
 from dataclasses import asdict, dataclass, field
 from typing import Any, ClassVar, Iterable
 
@@ -55,12 +56,14 @@ class ConversationEvent:
     A subclass sets the class attribute ``CATEGORY``, the name its events are grouped and stored under, and declares
     its own fields. ``event_refresh_idx`` holds the event's refresh index, ``-1`` on a new event until ``Memory`` sets
     it when the event is added. A storage vendor stores ``CATEGORY`` with every event, because ``dataclasses.asdict``
-    leaves class attributes out.
+    leaves class attributes out. ``recorded_at`` holds the UTC time the event was created, as an ISO 8601 string, so a
+    stored record can be exported with timings. Events stored before this field existed have none.
     """
 
     CATEGORY: ClassVar[str] = "event"
 
     event_refresh_idx: int = -1
+    recorded_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
 @dataclass
