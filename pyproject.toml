@@ -25,6 +25,7 @@ text = [
     "fastapi",
     "uvicorn",
     "websockets",
+    "opentelemetry-api<1.46",
 ]
 # The press-to-speak mount (``illocutionary_lifecycles/server/adapter_mounts/websocket_mounts/
 # PressToSpeakAdapterWebsocketMount.py``) transcribes and speaks through Azure's Speech SDK, on top of
@@ -34,6 +35,7 @@ press = [
     "uvicorn",
     "websockets",
     "azure-cognitiveservices-speech",
+    "opentelemetry-api<1.46",
 ]
 # Persistence vendors — each ...SaveLoad concrete imports its SDK LAZILY, so the package
 # (and the local-file / cache-only modes) work with none of these installed. Install the
@@ -50,6 +52,7 @@ cosmos = [
 pipecat = [
     "pipecat-ai[silero,azure,runner,webrtc,elevenlabs,openai]>=1.12.0,<2",
     "python-dotenv",
+    "opentelemetry-api<1.46",
 ]
 local = [
     "transformers>=4.40",
